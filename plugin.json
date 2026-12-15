@@ -1,0 +1,28 @@
+{
+  "name": "Rockz",
+  "manufacturer": "GreasyCratez",
+  "version": "0.2.0",
+  "format": "vst2",
+  "kind": "effect",
+  "uid": "Rckz",
+  "numInputs": 2,
+  "numOutputs": 2,
+  "category": "Effect",
+  "shortName": "ROCKZ",
+  "knobs": [
+    { "parameter": 3, "label": "Drive" },
+    { "parameter": 2, "label": "Tone" },
+    { "parameter": 9, "label": "Mix" }
+  ],
+  "shiftKnobs": [
+    { "parameter": 1, "label": "Boost" },
+    { "parameter": 7, "label": "Tight" },
+    { "parameter": 8, "label": "Speaker" }
+  ],
+  "file32": "VST/rockz-arm32.so",
+  "file64": "VST/rockz-arm64.so",
+  "description": "A bright dimed-amp distortion with a loud clean boost on its own footswitch. Three soft-clipping stages, a treble tone stack and the boost after the dirt. The bright open-speaker voice is the one you get out of the box. Modelled on that two-switch rock pedal, with Tight, Speaker, Mix and a circuit-bent BENT page.",
+  "author": "GreasyCratez",
+  "url": "",
+  "license": "MIT"
+}
