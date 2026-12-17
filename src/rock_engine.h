@@ -129,8 +129,8 @@ struct Chan
     Upsampler up;
     Downsampler down;
     Pole inHp, c1, c2, c3, br1, br2, br3;
-    Pole toneLo, toneHi, toneAir, spHp, spLp, spBand, scoop, sagLp, dc;
-    float s3z = 0;
+    Pole toneLo, toneHi, toneAir, spHp, spLp, spBand, scoop, scoopLo, sagLp, dc;
+    float s3z = 0, preDc = 0;
     float dry[32] = {};
     int dr = 0;
     void clear()
@@ -140,8 +140,8 @@ struct Chan
         br1.clear(); br2.clear(); br3.clear();
         toneLo.clear(); toneHi.clear(); toneAir.clear();
         spHp.clear(); spLp.clear(); spBand.clear();
-        scoop.clear(); sagLp.clear(); dc.clear();
-        s3z = 0;
+        scoop.clear(); scoopLo.clear(); sagLp.clear(); dc.clear();
+        s3z = 0; preDc = 0;
         for (float& x : dry) x = 0;
         dr = 0;
     }
@@ -160,6 +160,7 @@ struct Engine
         L_.clear(); R_.clear();
         env_ = 0;
         smByp_ = -1;
+        primed_ = false;
     }
 
     void process(const float* inL, const float* inR, float* outL, float* outR, int n)
@@ -211,7 +212,9 @@ struct Engine
             c.spHp.set(spk == 2 ? 75.0f : 88.0f, fs);
             c.spLp.set(spk == 2 ? 3900.0f : 5600.0f, fs);
             c.spBand.set(spk == 2 ? 1600.0f : 2500.0f, fs);
-            c.scoop.set(750.0f, fs);
+            // Scoop band: 300 Hz .. 1.8 kHz (difference of two one-pole low-passes), a real mid band.
+            c.scoop.set(1800.0f, fs);
+            c.scoopLo.set(300.0f, fs);
             c.sagLp.set(2400.0f - sag * 1400.0f, fs);
             c.dc.set(18.0f, fs);
         };
@@ -242,10 +245,10 @@ struct Engine
 
             const float dark = c.toneLo.lp(y);
             const float presence = y - c.toneHi.lp(y);
-            float mid = c.scoop.lp(y) - dark;
+            const float mid = c.scoop.lp(y) - c.scoopLo.lp(y);
             y = dark * (1.0f - tone) + y * (0.40f + 0.75f * tone);
             y += tone * tone * 0.55f * presence;
-            y -= scoop * 0.7f * mid;
+            y -= scoop * 1.3f * mid;
             y = c.toneAir.lp(y);
             if (sag > 0.0f) y = y * (1.0f - sag) + c.sagLp.lp(y) * sag;
             y *= volG;
@@ -262,6 +265,7 @@ struct Engine
                 const float band = hp - c.spBand.lp(hp);
                 y = c.spLp.lp(hp + 0.22f * band) * 1.05f;
             }
+            c.preDc = y;
             return c.dc.hp(y);
         };
 
@@ -271,6 +275,16 @@ struct Engine
             c.dr = (c.dr + 1) & 31;
             return d;
         };
+
+        // Prime: the stages add fixed bias offsets, so silence has a steady DC at the output. Run a
+        // short block of zeros through the chain once after reset and start the DC blocker already
+        // settled on it, so silence in is silence out from sample 0 (no 100 ms load thump).
+        if (!primed_)
+        {
+            primed_ = true;
+            for (int i = 0; i < 512; ++i) { rockWet(L_, 0.0f); rockWet(R_, 0.0f); }
+            L_.dc.z = L_.preDc; R_.dc.z = R_.preDc;
+        }
 
         // The chain above always runs the clippers. Rock-off must be the clean input, and both-off
         // must be the raw input. Split it so the bypass path does not depend on filter state.
@@ -333,6 +347,7 @@ private:
     Settings cur_{};
     Chan L_, R_;
     float env_ = 0, smByp_ = -1;
+    bool primed_ = false;
 };
 
 }  // namespace rkz

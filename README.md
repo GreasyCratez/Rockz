@@ -6,7 +6,7 @@ footswitches: **Boost** on the left, **Rock** on the right. Modelled on that two
 recreation: our own code, no brand, logo or text of the original anywhere in the plugin). Plus Tight, a speaker
 choice, Mix, and a circuit-bent BENT page.
 
-- uid `Rckz`, version 0.2.0, effect (stereo in / stereo out), BENT rev GC-79 (tolex mask, a small amp whose speaker is a record).
+- uid `Rckz`, version 0.2.1, effect (stereo in / stereo out), BENT rev GC-79 (tolex mask, a small amp whose speaker is a record).
 - Needs MPC OS 3.10.1 or later, with External plugins enabled on the MPC (Preferences > Enhancements (Beta) > Enable
   Enhancements and External Plugin Support).
 - Also runs on the **MPC Sample** as Knob FX (firmware v1.4.0 or later; MIDI Config > Dev Enhancements (Beta), then
@@ -81,6 +81,8 @@ Volume is not on a Sample knob.
 
 ## Status
 
+0.2.1 (2026-12-16): BENT Scoop now cuts a real 300 Hz to 1.8 kHz mid band (it was dead), and the start-up DC thump is gone (DC blocker primed on load). Built and tested offline; tested on an MPC Key 61 (MPC OS 3.11.0.12) on 2026-12-17.
+
 0.2.0 (2026-12-14): the PEDAL page redone as a Blender-rendered 3D pedal with a control deck, after the Junkz and Howlz
 route (handbook `pedal-3d-process.md`). Skin only: `Q-Links.json`, the BENT page and `src/` are byte-identical to 0.1.1.
 Built and tested offline (validator 0 errors, 0 warnings, host_sim PASS, desktop snapshot). Tested on an MPC Key 61
@@ -102,4 +104,5 @@ Bangers, Jura and Sedgwick Ave (SIL Open Font License; licences in tools/fonts).
 
 ## Changes
 
+* **0.2.1** (2026-12-16): BENT Scoop now cuts a real 300 Hz to 1.8 kHz mid band, and the start-up DC thump is gone. Sound otherwise unchanged. Tested on an MPC Key 61 (MPC OS 3.11.0.12) on 2026-12-17.
 * **0.2.0** (2026-12-14): first public release. The PEDAL page is a Blender-rendered 3D pedal with a control deck. No sound change from 0.1.1.
