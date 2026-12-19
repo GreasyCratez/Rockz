@@ -1,5 +1,7 @@
 # Rockz
 
+![Rockz](docs/screenshots/rockz.png)
+
 A bright amp-in-a-box plus a clean boost for Akai MPC standalones. The drive is three cascading stages with an open
 treble stack, then a speaker filter that defaults to a bright open cab. The boost comes after the drive. Two
 footswitches: **Boost** on the left, **Rock** on the right. Modelled on that two-switch rock pedal (a GreasyCratez
