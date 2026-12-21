@@ -137,9 +137,9 @@ int main()
     e.prepare(FS); e.set(bright); e.reset();
     auto br = run(e, bright, grit);
     auto hi = [](const std::vector<float>& v) {
-        double e = 0; float z = 0; const float a = 0.35f;
-        for (size_t i = (size_t)(0.05 * FS); i < v.size(); ++i) { z += a * (v[i] - z); float d = v[i] - z; e += (double)d * d; }
-        return e;
+        double acc = 0; float z = 0; const float a = 0.35f;
+        for (size_t i = (size_t)(0.05 * FS); i < v.size(); ++i) { z += a * (v[i] - z); float d = v[i] - z; acc += (double)d * d; }
+        return acc;
     };
     std::printf("tone HF dark %.3g bright %.3g\n", hi(dk.L), hi(br.L));
     CHECK(hi(br.L) > hi(dk.L) * 1.4, "bright tone was not brighter");

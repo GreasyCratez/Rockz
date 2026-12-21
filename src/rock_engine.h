@@ -234,8 +234,8 @@ struct Engine
                 s = c.inHp.hp(s);
                 s = stage(c.br1, s, g1, 0.02f + bias);
                 s = stage(c.br2, s, g2, -0.015f - bias * 0.5f);
-                const float n = s - nfb * 0.5f * c.s3z;
-                const float o = stage(c.br3, n, g3, 0.01f + bias * 0.25f);
+                const float nIn = s - nfb * 0.5f * c.s3z;
+                const float o = stage(c.br3, nIn, g3, 0.01f + bias * 0.25f);
                 c.s3z = o;
                 return o;
             };

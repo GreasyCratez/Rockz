@@ -103,7 +103,7 @@ private:
         i.name = "Rockz";
         i.vendor = "GreasyCratez";
         i.uniqueId = MPC_FOURCC('R', 'c', 'k', 'z');
-        i.version = 1000;
+        i.version = 2020;
         i.isInstrument = false;
         i.numInputs = 2;
         i.numOutputs = 2;
