@@ -11,6 +11,9 @@ The CONTROL DECK to the right holds the same controls as three Q-Link columns on
 columns, then OURS: Input, Tight, Speaker, Mix), each with its name and live value, and a printed set list of five
 settings. No maker name, logo, product name or copied artwork anywhere.
 
+0.2.3: the PEDAL page lies on the butcher-block desk (tools/chassis/desk.png, tools/desk_wood.py) with wood showing
+round the deck; the pedal is at 95 %. BENT is untouched.
+
 Two tabs: PEDAL (fnKeyIndex 0) and BENT (fnKeyIndex 1, tools/bent_board.py + tools/bent_spec.py, untouched).
 
 Usage:  make_skin.py <build/params.json> <out skins dir> [--preview <dir>] [--marker-font ...]
@@ -75,14 +78,26 @@ with open(os.path.join(CHASSIS, "anchors.json"), encoding="utf-8") as _f:
 FACE_S = 80                               # a face knob's film strip cell (pointer only)
 FACE_UP = 34                              # the cap's centre sits this far from the cell's top
 LED = 26
-PX, PY, PW, PH = 398, 8, 874, 612         # the deck
-COL_X0, COL_PITCH = 420, 214              # Q-Link frames 190 wide, 24 apart
-ROW_TOPS = (96, 214, 332, 450)
+MARGIN = 26                               # wood showing round the deck
+GAP = 22                                  # wood between the pedal and the deck
+
+
+def _pedal_right():
+    """The pedal's right-most solid pixel on the screen (its side jack), read off the plate."""
+    a = np.asarray(Image.open(os.path.join(CHASSIS, "pedal.png")).convert("RGBA"))[..., 3]
+    return int(np.where((a > 200).any(axis=0))[0].max())
+
+
+# the deck: right of the pedal, on the desk
+PX, PY = _pedal_right() + GAP, MARGIN
+PW, PH = W - MARGIN - PX, HT - 2 * MARGIN
+COL_X0, COL_PITCH = PX + 22, 222          # Q-Link frames 190 wide, 32 apart
+ROW_TOPS = tuple(PY + 84 + 118 * i for i in range(4))
 CELL_W, CELL_H = 178, 108
 CAP_O = 64
 VAL_X, VAL_Y, VAL_W, VAL_H = 82, 52, 92, 24
 NAME_X, NAME_Y = 84, 30
-CARD = (1054, 24, 202, 580)
+CARD = (PX + PW - 218, PY + 16, 202, PH - 32)
 QPAD = 6
 
 
@@ -794,7 +809,7 @@ def card_print(p):
     for hx, t in zip(dxs, ("BOOST", "TONE", "DRIVE", "VOL")):
         p.text((hx, y0 + 100), t, 14, CARD_RED, track=0.3, path=FONT_SEMI)
     for i, (num, name, vals) in enumerate(CARD_ROWS):
-        ry = y0 + 114 + i * 90
+        ry = y0 + 110 + i * 82
         if i:
             p.line([(x0 + 14, ry - 3), (x0 + cw - 14, ry - 3)], width=0.9, fill=mix(CARD_PAPER, CARD_INK, 0.30))
         p.text((x0 + 24, ry + 22), num, 28, CARD_INK, track=0, path=FONT_MARKER)
@@ -802,17 +817,36 @@ def card_print(p):
                 200 + i * 37 + 335, fill=rgba(CARD_RED), width=int(2.0 * PS))
         p.text((x0 + 50, ry + 22), name, 24, CARD_INK, track=0.2, anchor="lm", path=FONT_SCRIPT)
         for hx, hm in zip(dxs, vals):
-            dial_glyph(p, hx, ry + 61, hm, r=13.0)
-    p.text((x0 + cw / 2, y0 + ch - 20), "gc", 26, CARD_RED, track=0, path=FONT_SCRIPT)
+            dial_glyph(p, hx, ry + 56, hm, r=13.0)
+    p.text((x0 + cw / 2, y0 + ch - 18), "gc", 26, CARD_RED, track=0, path=FONT_SCRIPT)
+
+
+def desk():
+    """Behind everything: the butcher-block desk, lit like the pedal (tools/chassis/desk.png, render_pedal.py --desk)."""
+    im = Image.open(os.path.join(CHASSIS, "desk.png")).convert("RGBA")
+    if im.size != (W, HT):
+        raise ValueError("tools/chassis/desk.png must be %dx%d" % (W, HT))
+    return im
+
+
+def lay_panel(im, pan, x, y):
+    """Lay the deck on the desk: a tight contact shadow and a wider soft one, thrown right and down like the pedal's."""
+    a = pan.getchannel("A")
+    for dx, dy, blur, alpha in ((2, 3, 2.5, 150), (7, 10, 13, 115)):
+        sh = Image.new("RGBA", im.size, (0, 0, 0, 0))
+        sh.paste((18, 10, 4, alpha), (x + dx, y + dy), a)
+        im.alpha_composite(sh.filter(ImageFilter.GaussianBlur(blur)))
+    im.alpha_composite(pan, (x, y))
 
 
 def draw_page():
     plate = Image.open(os.path.join(CHASSIS, "pedal.png")).convert("RGBA")
     if plate.size != (W, HT):
         raise ValueError("tools/chassis/pedal.png must be %dx%d" % (W, HT))
-    im = plate.copy()
+    im = desk()
+    im.alpha_composite(plate)                    # before the deck: its shadow must not dim the deck's labels
     # the deck: black tolex with gold piping, as the amp head, and a brass plate let in under each Q-Link column
-    place_box(im, tolex_box(PW, PH, 14, seed=41), PX, PY, shadow=(-5, 7, 9, 170))
+    lay_panel(im, tolex_box(PW, PH, 14, seed=41), PX, PY)
     gold_frame(im, (PX + 8, PY + 8, PX + PW - 8, PY + PH - 8), 11, width=2)
     for c, params in enumerate(DECK_COLS):
         n = len(params)
@@ -842,18 +876,19 @@ def draw_page():
             im.alpha_composite(value_slot(VAL_W, VAL_H), (wd["x"] + VAL_X, wd["y"] + VAL_Y))
         p.text((wd["x"] + NAME_X, wd["y"] + NAME_Y), NAMES[wd["param"]], 25, BRASS_INK, track=0.3, anchor="lm", path=FONT_SCRIPT)
     # print: the deck's heading, the column titles, notes under the short columns, the set list
-    p.text((COL_X0 + 2, 42), "control deck", 36, PRINT, track=0.5, anchor="lm", path=FONT_SCRIPT)
-    p.text((COL_X0 + 2 * COL_PITCH + 190, 46), "Q-LINK COLUMNS", 15, GOLD, track=1.8, anchor="rm", path=FONT_SEMI)
-    p.line([(COL_X0, 64), (COL_X0 + 2 * COL_PITCH + 190, 64)], width=1.2, fill=GOLD)
+    p.text((COL_X0 + 2, PY + 34), "control deck", 36, PRINT, track=0.5, anchor="lm", path=FONT_SCRIPT)
+    p.text((COL_X0 + 2 * COL_PITCH + 190, PY + 37), "Q-LINK COLUMNS", 15, GOLD, track=1.8, anchor="rm", path=FONT_SEMI)
+    p.line([(COL_X0, PY + 53), (COL_X0 + 2 * COL_PITCH + 190, PY + 53)], width=1.2, fill=GOLD)
     for c, t in enumerate(COL_TITLES):
-        p.text((COL_X0 + c * COL_PITCH + 95, 79), t, 16, GOLD, track=2.6, path=FONT_SEMI)
+        p.text((COL_X0 + c * COL_PITCH + 95, PY + 67), t, 16, GOLD, track=2.6, path=FONT_SEMI)
     nx = COL_X0 + 4
-    p.line([(nx, 470), (nx + 396, 470)], width=1.0, fill=(120, 96, 52))
+    ny = ROW_TOPS[2] + CELL_H + QPAD + 14        # under the two short columns
+    p.line([(nx, ny), (nx + 404, ny)], width=1.0, fill=(120, 96, 52))
     notes = ("BOOST COMES AFTER THE DRIVE, AS ON THE PEDAL.", "SPEAKER ON BRIGHT IS THE OPEN CAB.",
              "TIGHT TAKES THE FLAB OFF THE LOW END.", "MIX BLENDS THE DRIVEN SOUND WITH THE DRY.")
     for i, t in enumerate(notes):
-        p.text((nx, 494 + i * 24), t, 16, PRINT_SOFT, track=0.7, anchor="lm", path=FONT_SEMI)
-    p.text((COL_X0, 592), "GREASYCRATEZ", 15, GOLD, track=2.6, anchor="lm", path=FONT_SEMI)
+        p.text((nx, ny + 21 + i * 21), t, 16, PRINT_SOFT, track=0.7, anchor="lm", path=FONT_SEMI)
+    p.text((COL_X0, PY + PH - 24), "GREASYCRATEZ", 15, GOLD, track=2.6, anchor="lm", path=FONT_SEMI)
     card_print(p)
     im.alpha_composite(p.flat())
     return im
@@ -909,7 +944,7 @@ def build_tui():
             ch.append(entry(p + (" pedal" if wd["kind"] == "face" else ""), cell_name(wd), obj(("version", 1), ("handleName", "Data")),
                             bounds, "Yes", "Hide", "Always", remap=remap))
     tabs = [obj(("version", 1), ("tabName", "PEDAL"), ("fnKeyIndex", 0), ("fnKeySubIndex", 0),
-                ("componentDefinition", component_definition([], ch, "ff0c0c10", bg_image="bg_pedal.png")),
+                ("componentDefinition", component_definition([], ch, "ff5e4330", bg_image="bg_pedal.png")),
                 ("qlinkBoundsData", pedal_rects()))]
     bdefs, bchildren, brects = bent_board.tui_page(bent_spec.SPEC, H)
     defs.extend(bdefs.items())
